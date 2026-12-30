@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<!--
+<html xmlns:th="[http://www.thymeleaf.org](http://www.thymeleaf.org)"></html>
+-->
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>決済確認 | PocketPay</title>
+	
+	<style>
+	        body {
+	            margin: 0;
+	            font-family: sans-serif;
+	            background: #f5f6fa;
+	            color: #333;
+	        }
+
+	        .container {
+	            max-width: 600px;
+	            margin: auto;
+	            padding: 20px;
+	        }
+
+	        .card {
+	            margin-bottom: 16px;
+	            padding: 20px;
+	            background: white;
+	            border-radius: 10px;
+	            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+	        }
+
+	        h1, h2 {
+	            margin-top: 0;
+	        }
+
+	        table {
+	            width: 100%;
+	            border-collapse: collapse;
+	        }
+
+	        th, td {
+	            padding: 10px 5px;
+	            border-bottom: 1px solid #ddd;
+	            text-align: right;
+	        }
+
+	        th:first-child, td:first-child {
+	            text-align: left;
+	        }
+
+	        .amount {
+	            color: #2563eb;
+	            font-size: 28px;
+	            font-weight: bold;
+	        }
+
+	        .balance {
+	            color: #16a34a;
+	            font-size: 24px;
+	            font-weight: bold;
+	        }
+
+	        .warning {
+	            padding: 12px;
+	            color: #991b1b;
+	            background: #fee2e2;
+	            border-radius: 6px;
+	        }
+
+	        button {
+	            width: 100%;
+	            padding: 15px;
+	            border: none;
+	            border-radius: 6px;
+	            color: white;
+	            font-size: 18px;
+	            font-weight: bold;
+	            background: #16a34a;
+	            cursor: pointer;
+	        }
+			
+			button.logout-btn {
+			    background: #dc2626;
+			    color: white;        
+			    margin-top: 12px;    /* 決済ボタンとの間に少し余白を作る */
+			}
+
+	        button:hover {
+	            opacity: 0.9;
+	        }
+
+	        .error {
+	            margin-bottom: 16px;
+	            padding: 12px;
+	            color: #991b1b;
+	            background: #fee2e2;
+	            border-radius: 6px;
+	        }
+	    </style>
+</head>
+
+<body>
+	
+<div class="container">
+	
+	<div class="header">
+		<h1>PocketPay</h1>
+		
+	<div th:if="${errorMessage}"
+		   class="message error"
+		   th:text="${errorMessage}">	
+	</div>
+	
+	<section class="card">
+			<h2>購入内容</h2>
+		
+			<table>
+				<thead>
+					<tr>
+						<th>商品名</th>
+						<th>数量</th>
+						<th>小計</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr th:each="detail : ${order.details}">
+						<td th:text="${detail.name}">商品名</td>
+						<td th:text="${detail.quantity}">1</td>
+						<td>
+							<span th:text="${#numbers.formatDecimal(detail.subtotal, 1, 'COMMA', 0, 'POINT')}"></span>円
+						</td>
+					</tr>
+				</tbody>
+			</table>
+	</section>
+	
+	<section class="card">
+		<h2>決済金額</h2>
+		<p class="amount">
+			<span th:text="${#numbers.formatDecimal(order.totalAmount, 1, 'COMMA', 0, 'POINT')}"></span>円
+		</p>
+		
+		<h2>現在の残高</h2>
+		<p class="balance">
+			<span th:text="${#numbers.formatDecimal(wallet.balance, 1, 'COMMA', 0, 'POINT')}"></span>円
+		</p>
+		
+		<div th:if="${canPay}">
+			<p>決済後の残高</p>
+			<p class="balance">
+				<span th:text="${#numbers.formatDecimal(balanceAfter, 1, 'COMMA', 0, 'POINT')}"></span>円
+			</p>
+			
+			<form th:action="@{/payment/execute/{token}(token=${order.token})}"
+					method="post">
+					<button type="submit">決済する</button>
+			</form>
+		</div>
+		<div th:unless="${canPay}" class="warning">
+			残高が不足しています。ログアウト後、チャージしてください。
+		</div>
+		
+		<form th:action="@{/logout}" method="post"
+				  sec:authorize="isAuthenticated()">
+				<button type="submit" class="logout-btn">ログアウト</button>
+		</form>
+		
+	</section>
+	
+</div>
+
+
+<script>
+    window.addEventListener("pageshow", function(event) {
+
+        // ブラウザの戻る操作でキャッシュから復元された場合
+        if (event.persisted) {
+            window.location.reload();
+        }
+
+    });
+</script>
+
+</body>
+</html>

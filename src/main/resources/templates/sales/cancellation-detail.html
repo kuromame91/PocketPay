@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<!--
+<html xmlns:th="[http://www.thymeleaf.org](http://www.thymeleaf.org)"></html>
+-->
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<meta charset="UTF-8">
+	<title>取消履歴詳細</title>
+</head>
+
+<body>
+	
+	    <h1>取消履歴詳細</h1>
+
+	    <p>
+	        <strong>状態：</strong>
+	        <span>取消</span>
+	    </p>
+
+	    <!-- 取消情報 -->
+	    <h2>取消情報</h2>
+
+	    <table border="1">
+	        <thead>
+	            <tr>
+	                <th>取消番号</th>
+	                <th>元注文番号</th>
+	                <th>購入者</th>
+	                <th>決済日時</th>
+	                <th>JANコード</th>
+	                <th>商品名</th>
+	                <th>数量</th>
+	                <th>単価（税込）</th>
+	                <th>税率</th>
+	                <th>小計（税込）</th>
+	            </tr>
+	        </thead>
+	        <tbody>
+	            <tr th:each="detail : ${details}">
+	                <td th:text="${cancellation.cancellationId}"></td>
+	                <td th:text="${cancellation.originalOrderId}"></td>
+	                <td th:text="${cancellation.userName}"></td>
+	                <td>
+	                    <span th:if="${originalOrder.paidAt != null}"
+	                          th:text="${#temporals.format(originalOrder.paidAt, 'yyyy/MM/dd HH:mm:ss')}">
+	                    </span>
+	                    <span th:unless="${originalOrder.paidAt != null}">-</span>
+	                </td>
+	                <td th:text="${detail.jan}"></td>
+	                <td th:text="${detail.name}"></td>
+	                <td th:text="${detail.quantity}"></td>
+	                <td th:text="${#numbers.formatInteger(detail.amount, 1, 'COMMA')} + ' 円'"></td>
+	                <td th:text="${detail.tax} + '%'"></td>
+	                <td th:text="${#numbers.formatInteger(detail.subtotal, 1, 'COMMA')} + ' 円'"></td>
+	            </tr>
+	        </tbody>
+	    </table>
+
+	    <!-- 取消金額 -->
+	    <h2>取消金額</h2>
+
+	    <p>
+	        合計取消金額：
+	        <strong th:text="${#numbers.formatInteger(totalAmount, 1, 'COMMA')} + ' 円'"></strong>
+	    </p>
+
+	    <br>
+
+	    <a th:href="@{/sales}">売上管理に戻る</a>
+		
+</body>
+</html>

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<!--
+<html xmlns:th="[http://www.thymeleaf.org](http://www.thymeleaf.org)"></html>
+-->
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<meta charset="UTF-8">
+	<title>売上履歴</title>
+	
+	<style>
+	    body {
+	        font-family: Arial, sans-serif;
+	        margin: 30px;
+	        background-color: #f5f6fa;
+	        color: #333;
+	    }
+
+	    .container {
+	        max-width: 1100px;
+	        margin: 0 auto;
+	        background: white;
+	        padding: 25px;
+	        border-radius: 8px;
+	    }
+
+	    h1 {
+	        margin-top: 0;
+	    }
+
+	    .header {
+	        display: flex;
+	        justify-content: space-between;
+	        align-items: center;
+	        margin-bottom: 20px;
+	    }
+
+	    table {
+	        width: 100%;
+	        border-collapse: collapse;
+	    }
+
+	    th, td {
+	        padding: 12px;
+	        border-bottom: 1px solid #ddd;
+	        text-align: left;
+	    }
+
+	    th {
+	        background-color: #f0f2f5;
+	    }
+
+	    .button {
+	        display: inline-block;
+			padding: 8px 14px;
+	        background-color: #2563eb;
+	        color: white;
+	        text-decoration: none;
+	        border-radius: 5px;
+	        border: none;
+	        cursor: pointer;
+	    }
+
+	    .edit-button {
+	        background-color: #64748b;
+	    }
+		
+		.delete-button {
+		    background-color: #ff0000;
+			width: 60px;
+			height: 39px;
+			padding: 0;
+			font-size: 16px;
+		}
+		
+	    .message {
+	        padding: 12px;
+	        margin-bottom: 15px;
+	        border-radius: 5px;
+	    }
+
+	    .success {
+	        background-color: #dcfce7;
+	        color: #166534;
+	    }
+
+	    .empty {
+	        text-align: center;
+	        padding: 30px;
+	        color: #777;
+	    }
+
+	    .actions {
+	        white-space: nowrap;
+	    }
+		
+		#salesTable th[data-sort-type] {
+		    cursor: pointer;
+		    user-select: none;
+		}
+
+		#salesTable th[data-sort-type]::after {
+		    content: " ↕";
+		    color: gray;
+		    font-size: 0.8em;
+		}
+
+		#salesTable th[aria-sort="ascending"]::after {
+		    content: " ▲";
+		    color: blue;
+		}
+
+		#salesTable th[aria-sort="descending"]::after {
+		    content: " ▼";
+		    color: blue;
+		}
+		
+	</style>
+	
+</head>
+
+<body>
+
+	
+		<h1>売上履歴</h1>
+		
+		<p th:if="${successMessage}"
+		   th:text="${successMessage}"
+		   style="color: green;">
+		</p>
+
+		<p th:if="${errorMessage}"
+		   th:text="${errorMessage}"
+		   style="color: red;">
+		</p>
+		
+		<p>
+		    売上総額：
+		    <strong th:text="${#numbers.formatInteger(totalSales, 1, 'COMMA')} + ' 円'"></strong>
+		</p>
+
+		<p>
+		    決済件数：
+		    <strong th:text="${orderCount} + ' 件'"></strong>
+		</p>
+		
+		<form th:action="@{/sales}" method="get">
+			<label for="startDate">開始日：</label>
+			<input type="date"
+					  id="startDate"
+					  name="startDate"
+					  th:value="${startDate}">
+			
+			～
+			<label for="endDate">終了日：</label>
+			<input type="date"
+					  id="endDate"
+					  name="endDate"
+					  th:value="${endDate}">
+			
+		<button type="submit">検索</button>
+			
+		</form>
+		
+		<p th:if="${dateError != null}"
+			 th:text="${dateError}"
+			 style="color: red;">
+		 </p>
+		 
+		 <hr>
+<div class="container">
+		 	
+	<div class="header">		 
+		<table id="salesTable" border="1">
+			<thead>
+				<tr>
+					<th data-sort-type="date">日時</th>
+					<th data-sort-type="text">注文／取消番号</th>
+					<th data-sort-type="text">購入者</th>
+					<th data-sort-type="number">金額</th>
+					<th data-sort-type="text">状態</th>
+					<th>操作</th>
+				</tr>
+			</thead>
+			
+			<tbody>
+				<tr th:each="sale : ${salesList}">
+					<!-- 決済日時・取消日時 -->
+					        <td>
+					            <span th:if="${sale.displayDate != null}"
+					                  th:text="${#temporals.format(
+					                      sale.displayDate, 'yyyy/MM/dd HH:mm:ss')}">
+					            </span>
+					            <span th:unless="${sale.displayDate != null}">-</span>
+					        </td>
+
+					        <!-- 注文番号または取消番号 -->
+					        <td th:text="${sale.recordId}"></td>
+
+					        <!-- 購入者 -->
+					        <td th:text="${sale.userName}"></td>
+
+					        <!-- 金額 -->
+					        <td>
+					            <span th:if="${sale.recordType == 'CANCELLATION'}">−</span>
+					            <span th:text="${#numbers.formatInteger(
+					                sale.totalAmount, 1, 'COMMA')} + ' 円'">
+					            </span>
+					        </td>
+
+					        <!-- 状態 -->
+					        <td>
+					            <span th:if="${sale.recordType == 'CANCELLATION'}">
+					                取消
+					            </span>
+
+					            <span th:if="${sale.recordType == 'ORDER' and sale.status == 1}">
+					                完了
+					            </span>
+
+					            <span th:if="${sale.recordType == 'ORDER' and sale.status == 2}">
+					                取消完了
+					            </span>
+
+					            <span th:if="${sale.recordType == 'ORDER' and sale.status == 0}">
+					                処理中
+					            </span>
+
+					            <span th:if="${sale.recordType == 'ORDER' and sale.status == -1}">
+					                失敗
+					            </span>
+					        </td>
+
+					        <!-- 操作 -->
+					        <td>
+					            <div style="display: flex; gap: 8px; align-items: center;">
+
+									<!-- 決済履歴の詳細 -->
+									<a th:if="${sale.recordType == 'ORDER'}"
+									   th:href="@{/sales/detail/{orderId}(orderId=${sale.orderId})}">
+									    詳細
+									</a>
+
+									<!-- 取消履歴の詳細 -->
+									<a th:if="${sale.recordType == 'CANCELLATION'}"
+									   th:href="@{/sales/cancellation/{cancellationId}(cancellationId=${sale.recordId})}">
+									    詳細
+									</a>
+
+					                <!-- 取消 -->
+					                <form
+					                    th:if="${canCancel and sale.recordType == 'ORDER'
+					                            and sale.status == 1}"
+					                    th:action="@{/sales/cancel/{orderId}(
+					                        orderId=${sale.orderId})}"
+					                    method="post"
+					                    th:onsubmit="return confirm('この注文を取り消しますか？');">
+
+					                    <input type="hidden"
+					                           name="startDate"
+					                           th:value="${startDate}">
+
+					                    <input type="hidden"
+					                           name="endDate"
+					                           th:value="${endDate}">
+
+					                    <button type="submit">取消</button>
+
+					                </form>
+				
+				<tr th:if="${#lists.isEmpty(salesList)}">
+					<td colspan="6">売上履歴はありません。</td>
+				</tr>
+			</tbody>
+		</table>
+		</div>
+	</div>
+		<br>
+		
+		<a th:href="@{/}">戻る</a>
+		
+		<script>
+		document.addEventListener("DOMContentLoaded", function () {
+
+		    const table = document.getElementById("salesTable");
+		    const tbody = table.querySelector("tbody");
+
+		    const headers = table.querySelectorAll(
+		        "thead th[data-sort-type]"
+		    );
+
+		    let currentHeader = null;
+		    let ascending = true;
+
+		    headers.forEach(function (header) {
+
+		        header.addEventListener("click", function () {
+
+		            // 同じヘッダーなら昇順・降順を切り替える
+		            if (currentHeader === header) {
+		                ascending = !ascending;
+		            } else {
+		                currentHeader = header;
+		                ascending = true;
+		            }
+
+		            const columnIndex =
+		                Array.from(header.parentElement.children)
+		                    .indexOf(header);
+
+		            const sortType = header.dataset.sortType;
+
+		            const rows = Array.from(tbody.querySelectorAll("tr"));
+
+		            rows.sort(function (rowA, rowB) {
+
+		                const valueA =
+		                    rowA.cells[columnIndex].textContent.trim();
+
+		                const valueB =
+		                    rowB.cells[columnIndex].textContent.trim();
+
+		                let result = 0;
+
+		                if (sortType === "number") {
+
+		                    // 金額：カンマ・円記号を除去
+		                    // 取消金額のマイナスも考慮
+		                    const numberA = Number(
+		                        valueA.replace(/[−–]/g, "-")
+		                              .replace(/,/g, "")
+		                              .replace(/[^\d.-]/g, "")
+		                    );
+
+		                    const numberB = Number(
+		                        valueB.replace(/[−–]/g, "-")
+		                              .replace(/,/g, "")
+		                              .replace(/[^\d.-]/g, "")
+		                    );
+
+		                    result = numberA - numberB;
+
+		                } else {
+
+		                    // 日時・文字列
+		                    // yyyy/MM/dd HH:mm:ss は文字列比較でも日時順になる
+		                    result = valueA.localeCompare(
+		                        valueB,
+		                        "ja",
+		                        { numeric: true }
+		                    );
+		                }
+
+		                return ascending ? result : -result;
+		            });
+
+		            // 並び替えた行をテーブルに反映
+		            rows.forEach(function (row) {
+		                tbody.appendChild(row);
+		            });
+
+		            // ヘッダーの並び替え方向を表示
+		            headers.forEach(function (item) {
+		                item.removeAttribute("aria-sort");
+		            });
+
+		            header.setAttribute(
+		                "aria-sort",
+		                ascending ? "ascending" : "descending"
+		            );
+
+		        });
+
+		    });
+
+		});
+		</script>
+</body>
+</html>

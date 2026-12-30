@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<!--
+<html xmlns:th="[http://www.thymeleaf.org](http://www.thymeleaf.org)"></html>
+-->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+	<meta charset="UTF-8">
+	<title>PocketPay</title>
+</head>
+
+<body>
+	
+		<h1>PocketPay</h1>
+
+		<!-- ADMINのみ -->
+		
+		<div sec:authorize="hasRole('ADMIN')">
+			<h2>チャージ依頼のお知らせ</h2>
+
+			   <div th:if="${#lists.isEmpty(chargeRequests)}">
+			       新しいチャージ依頼はありません。
+			   </div>
+
+			   <div th:each="request : ${chargeRequests}">
+
+			       <p>
+			           <strong th:text="${request.user.name}"></strong>
+			           さんからチャージ依頼がありました。
+			       </p>
+
+			       <p>
+			           依頼金額：
+			           <strong th:text="${#numbers.formatInteger(
+			               request.chargeRequestAmount, 1, 'COMMA')}"></strong>
+			           円
+			       </p>
+
+			       <p>
+			           依頼日時：
+			           <span th:text="${#temporals.format(
+			               request.chargeRequestedAt,
+			               'yyyy/MM/dd HH:mm')}"></span>
+			       </p>
+				   
+				   <div style="display: flex; gap: 10px;">
+
+				       <!-- 承認 -->
+				       <form
+				           th:action="@{/admin/charge-requests/{userId}/approve(userId=${request.user.id})}"
+				           method="post">
+
+				           <button type="submit">承認</button>
+				       </form>
+
+				       <!-- 却下 -->
+				       <form
+				           th:action="@{/admin/charge-requests/{userId}/reject(userId=${request.user.id})}"
+				           method="post">
+
+				           <button type="submit">却下</button>
+				       </form>
+
+				   </div>
+
+			       <hr>
+				   
+
+
+				   </form>
+
+			   </div>
+	
+			
+			<a th:href="@{/admin/users}">会員管理</a>
+			<br>
+		</div>
+		
+		<!-- STAFF・USER -->
+		<div sec:authorize="hasAnyRole('STAFF', 'USER')">
+			<a th:href="@{/my-account}">マイページ</a>
+			<br>
+		</div>
+		
+		<!-- ADMIN・STAFF -->
+		<div sec:authorize="hasAnyRole('ADMIN', 'STAFF')">
+			<a th:href="@{/stores}">商品管理</a>
+			<br>
+		</div>
+		
+		<!-- ADMIN・STAFF・USER -->
+		<div sec:authorize="hasAnyRole('ADMIN', 'STAFF', 'USER')">
+			<a th:href="@{/sales}">売上管理</a>
+			<br>
+			
+			<a th:href="@{/purchase}">商品購入</a>
+			<br>	
+		</div>
+		
+		<form th:action="@{/logout}" method="post"
+				  sec:authorize="isAuthenticated()">
+				<button type="submit">ログアウト</button>
+		</form>
+		
+		
+		<!--
+		<a th:href="@{/login(target='mypage')}">マイページ</a>
+		<br>
+		<a th:href="@{/stores/items}">店舗管理</a>
+		<br>
+		<a th:href="@{/payment}">決済画面</a>
+		-->
+		
+</body>
+</html>

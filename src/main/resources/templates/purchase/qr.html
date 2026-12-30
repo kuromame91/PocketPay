@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<!--
+<html xmlns:th="[http://www.thymeleaf.org](http://www.thymeleaf.org)"></html>
+-->
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>QRコード表示 | PocketPay</title>
+	
+	<style>
+		    body {
+		        font-family: sans-serif;
+		        margin: 30px;
+		        background: #f5f6fa;
+		        color: #333;
+		    }
+
+		    .container {
+		        max-width: 700px;
+		        margin: auto;
+		        background: white;
+		        padding: 30px;
+		        border-radius: 10px;
+		        text-align: center;
+		    }
+
+		    .qr-image {
+		        width: 320px;
+		        max-width: 100%;
+		        margin: 20px auto;
+		    }
+
+		    table {
+		        width: 100%;
+		        border-collapse: collapse;
+		        margin-top: 25px;
+		    }
+
+		    th, td {
+		        padding: 10px;
+		        border-bottom: 1px solid #ddd;
+		        text-align: center;
+		    }
+
+		    th {
+		        background: #f0f2f5;
+		    }
+
+		    .total {
+		        margin-top: 20px;
+		        font-size: 24px;
+		        font-weight: bold;
+		    }
+
+		    .notice {
+		        color: #b45309;
+		    }
+
+		    a {
+		        display: inline-block;
+		        margin-top: 24px;
+		        padding: 10px 16px;
+		        color: white;
+		        text-decoration: none;
+		        background: #2563eb;
+		        border-radius: 5px;
+		    }
+		</style>
+</head>
+
+<body>
+	
+<div class="container">
+	
+		<h1>決済用QRコード</h1>
+		
+		<p class="notice">
+			QRコードを読み取ってください。<br>
+			この時点では、まだ決済されません。
+		</p>
+	
+		<div id="payment-monitor"
+				th:attr="
+						data-status-url=@{/payment/status/{token}(token=${order.token})},
+						data-complete-url=@{/payment/complete/{token}(token=${order.token})}">
+		</div>
+
+		<script>
+				const monitor = document.getElementById("payment-monitor");
+				
+				const statusUrl = monitor.dataset.statusUrl;
+				const completeUrl = monitor.dataset.completeUrl;
+				
+				const checkPayment = async () => {
+					try {
+						const response = await fetch(statusUrl, {
+							cache: "no-store"
+						});
+						
+						if (!response.ok) {
+							return;
+						}
+						
+						const data = await response.json();
+						
+						if (data.status == "PAID") {
+							clearInterval(timerId);
+							
+							window.location.href = completeUrl + "?source=pc";
+						}
+						
+					} catch (error) {
+						console.error("決済状態の確認に失敗しました。", error);
+					}
+				};
+				
+				//2秒ごとに決済状態を確認
+				const timerId = setInterval(checkPayment, 2000);
+				
+				//最初の確認はすぐに実行
+				checkPayment();
+		</script>
+			
+		<img class="qr-image"
+				th:src="'data:image/png;base64,' + ${qrImage}"
+				alt="決済用QRコード">
+			
+		<table>
+			<thead>
+				<tr>
+					<th>商品名</th>
+					<th>単価</th>
+					<th>数量</th>
+					<th>小計</th>
+				</tr>
+			</thead>
+				<tr th:each="detail : ${order.details}">
+					<td th:text="${detail.name}">商品名</td>
+					<td>
+						<span th:text="${#numbers.formatDecimal(detail.amount, 1, 'COMMA', 0, 'POINT')}"></span>円
+					</td>
+					<td th:text="${detail.quantity}">1</td>
+					<td>
+						<span th:text="${#numbers.formatDecimal(detail.subtotal, 1, 'COMMA', 0, 'POINT')}"></span>円
+					</td>										
+				</tr>
+		</table>
+		
+		<p class="total">
+			合計：
+			<!--orderは宣言していないのに、どうやってorderを呼び出す-->
+			<span th:text="${#numbers.formatDecimal(order.totalAmount, 1, 'COMMA', 0, 'POINT')}"></span>円
+		</p>
+		
+		<a th:href="@{/purchase}">商品購入画面へ戻る</a>
+	</div>
+	
+
+	
+</body>
+</html>

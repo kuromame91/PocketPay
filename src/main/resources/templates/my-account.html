@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<!--
+<html xmlns:th="[http://www.thymeleaf.org](http://www.thymeleaf.org)"></html>
+-->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+	<meta charset="UTF-8">
+	<title>会員情報</title>
+</head>
+
+<body>
+		<h1>会員情報</h1>
+		
+		<p>ログインID：
+			<span th:text="${account.loginId}"></span>
+		</p>
+		
+		<p th:if="${nameMessage}"
+			 th:text="${nameMessage}"></p>
+		
+		<p th:if="${nameError}"
+			 th:text="${nameError}"
+			 style="color:red;"></p>
+			 <hr>
+
+			 <h2>残高</h2>
+
+			 <h1>
+			     <span th:text="${#numbers.formatInteger(balance, 1, 'COMMA')}"></span>円
+			 </h1>
+
+			 <p th:if="${chargeMessage}"
+			    th:text="${chargeMessage}"
+			    style="color:green;">
+			 </p>
+
+			 <p th:if="${chargeError}"
+			    th:text="${chargeError}"
+			    style="color:red;">
+			 </p>
+
+			 <!-- ADMIN・STAFF：直接チャージ -->
+			 <div sec:authorize="hasAnyRole('ADMIN', 'STAFF')">
+
+			     <h2>チャージ</h2>
+
+			     <form id="staffChargeForm"
+			           class="charge-form"
+			           th:action="@{/my-account/charge}"
+			           method="post"
+			           data-confirm-suffix="円をチャージしますか？">
+
+			         <div>
+			             <label>チャージ金額：</label>
+
+			             <input type="number"
+			                    name="amount"
+			                    min="1"
+			                    max="1000000"
+			                    step="1"
+			                    required>
+			             円
+			         </div>
+
+			         <button type="button" class="openConfirm">
+			             チャージ
+			         </button>
+
+			     </form>
+
+			 </div>
+
+
+			 <!-- USER：チャージ依頼 -->
+			 <div sec:authorize="hasRole('USER')">
+
+			     <h2>チャージ依頼</h2>
+
+			     <!-- 承認待ちの場合 -->
+			     <div th:if="${hasPendingChargeRequest}">
+
+			         <p style="color: orange;">
+			             チャージ依頼は管理者の承認待ちです。
+			         </p>
+
+			         <p>
+			             依頼金額：
+			             <strong th:text="${#numbers.formatInteger(
+			                 wallet.chargeRequestAmount, 1, 'COMMA')}">
+			             </strong> 円
+			         </p>
+
+			         <p>承認が完了するまで、新しい依頼はできません。</p>
+
+			     </div>
+
+			     <!-- 承認待ちでない場合 -->
+			     <form th:unless="${hasPendingChargeRequest}"
+			           id="userChargeRequestForm"
+			           class="charge-form"
+			           th:action="@{/my-account/charge-request}"
+			           method="post"
+			           data-confirm-suffix="円のチャージを依頼しますか？">
+
+			         <div>
+			             <label>チャージ依頼金額：</label>
+
+			             <input type="number"
+			                    name="amount"
+			                    min="1"
+			                    max="1000000"
+			                    step="1"
+			                    required>
+			             円
+			         </div>
+
+			         <button type="button" class="openConfirm">
+			             チャージを依頼する
+			         </button>
+
+			     </form>
+
+			     <p style="color: green;"
+			        th:if="${requestStatus == 'APPROVED'}">
+			         前回のチャージ依頼は承認済みです。
+			     </p>
+
+			     <p style="color: red;"
+			        th:if="${requestStatus == 'REJECTED'}">
+			         前回のチャージ依頼は却下されました。
+			     </p>
+
+			 </div>
+			 
+			 <dialog id="chargeDialog">
+
+			     <h3>確認</h3>
+
+			     <p id="confirmMessage"></p>
+
+			     <button type="button" id="confirmYes">
+			         はい
+			     </button>
+
+			     <button type="button" id="confirmNo">
+			         いいえ
+			     </button>
+
+			 </dialog>
+			 	 		
+		<h2>名前の変更</h2>
+		
+		
+		<form th:action="@{/my-account/name}" method="post">
+			<label>名前</label>
+			
+			<input type="text"
+					  name="name"
+					  th:value="${account.name}"
+					  required>
+			<button type="submit">名前を変更</button>
+		</form>
+		
+		
+		<h2>パスワードの変更</h2>
+
+		<p th:if="${passwordMessage}"
+			 th:text="${passwordMessage}"></p>
+
+		<p th:if="${passwordError}"
+			 th:text="${passwordError}"
+			 style="color:red;"></p>
+
+				 
+		<form th:action="@{/my-account/password}" method="post">
+				 			
+			<div>
+				<label>現在のパスワード</label>
+				<input type="password" name="currentPassword" required>
+			</div>
+			
+			<div>
+					<label>新しいパスワード</label>
+					<input type="password" name="newPassword" minlength="8" required>
+			</div>
+			
+			<div>
+					<label>新しいパスワード（確認）</label>
+					<input type="password" name="confirmPassword" minlength="8" required>
+			</div>	
+			<button type="submit">パスワードを変更</button>	
+		</form>
+		
+		<a th:href="@{/}">戻る</a>
+
+		<form th:action="@{/logout}" method="post">
+				<button type="submit">ログアウト</button>	
+		</form>
+		
+		
+		<script>
+		document.addEventListener("DOMContentLoaded", function () {
+
+		    const dialog = document.getElementById("chargeDialog");
+		    const confirmMessage = document.getElementById("confirmMessage");
+
+		    const confirmYes = document.getElementById("confirmYes");
+		    const confirmNo = document.getElementById("confirmNo");
+
+		    let selectedForm = null;
+
+		    // チャージ・チャージ依頼ボタン
+		    document.querySelectorAll(".charge-form").forEach(function (form) {
+
+		        const button = form.querySelector(".openConfirm");
+		        const amountInput = form.querySelector('input[name="amount"]');
+
+		        button.addEventListener("click", function () {
+
+		            if (!form.reportValidity()) {
+		                return;
+		            }
+
+		            const amount = Number(amountInput.value);
+
+		            confirmMessage.textContent =
+		                amount.toLocaleString("ja-JP")
+		                + form.dataset.confirmSuffix;
+
+		            selectedForm = form;
+
+		            dialog.showModal();
+		        });
+
+		    });
+
+		    // はい
+		    confirmYes.addEventListener("click", function () {
+
+		        if (selectedForm) {
+
+		            dialog.close();
+
+		            selectedForm.requestSubmit();
+
+		        }
+
+		    });
+
+		    // いいえ
+		    confirmNo.addEventListener("click", function () {
+
+		        dialog.close();
+		        selectedForm = null;
+
+		    });
+
+		});
+		</script>	
+			
+</body>
+</html>
